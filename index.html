@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111c1d" />
+  <title>AFTERGLOW — The Open City</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="world"></canvas>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Afterglow home"><span class="brand-mark">A</span><span>AFTER<span class="brand-light">GLOW</span></span></a>
+      <div class="location"><span class="live-dot"></span><span id="district">SUNSET DISTRICT</span><i></i><span id="clock">18:42</span></div>
+      <div class="top-actions"><span class="weather"><span>☀</span> GOLDEN HOUR</span><button id="soundBtn" class="icon-btn" aria-label="Toggle sound">♫</button><button id="settingsBtn" class="icon-btn" aria-label="Settings">⌘</button></div>
+    </header>
+    <section class="mission-card glass">
+      <div class="eyebrow"><span class="eyebrow-line"></span> YOUR CITY, YOUR RULES</div>
+      <h1>Find your<br><em>own way.</em></h1>
+      <p>From neon streets to wild places.<br>The whole horizon is yours.</p>
+      <div class="mission-progress"><span>TONIGHT'S DRIVE</span><b id="distance">0.0 <small>KM</small></b><div class="progress-track"><span id="progress"></span></div></div>
+      <div class="mission-objective"><span class="objective-icon">↗</span><span><b>Open road</b><small>Explore beyond the city</small></span><span class="objective-arrow">→</span></div>
+    </section>
+    <section class="right-stack">
+      <div class="minimap-wrap glass"><div class="map-head"><span>WORLD MAP</span><span class="map-expand">↗</span></div><canvas id="minimap" width="176" height="176"></canvas><div class="map-foot"><span class="map-dot"></span> YOU ARE HERE <span class="map-scale">N ↑</span></div></div>
+      <div class="radio-card glass"><span class="radio-art">♫</span><span class="radio-info"><small>NOW PLAYING · CITY FM</small><b id="trackName">Night Drive</b></span><button id="radioBtn">Ⅱ</button></div>
+    </section>
+    <footer class="hud-bottom">
+      <div class="speed-card"><div class="speed-number"><span id="speed">00</span><small>KM/H</small></div><div class="speed-rule"><span></span></div><div class="gear"><small>GEAR</small><b id="gear">N</b></div></div>
+      <div class="center-hint" id="contextHint"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span><span class="hint-text">DRIVE</span><span class="hint-divider"></span><span class="keycap wide">SPACE</span><span class="hint-text">BRAKE</span></div>
+      <div class="vehicle-label"><span class="vehicle-icon">▰</span><span><small>YOUR RIDE</small><b id="vehicleName">SENTINEL GT</b></span><button id="vehicleSwap" title="Switch nearby vehicle">⇄</button></div>
+    </footer>
+    <div id="toast" class="toast"></div>
+    <div id="startScreen" class="start-screen">
+      <div class="start-backdrop"></div>
+      <div class="start-content">
+        <div class="start-kicker"><span class="live-dot"></span> A LIVING WORLD · EST. 1998</div>
+        <div class="title-lockup"><span>AFTER</span><span class="title-second">GLOW<span class="title-period">.</span></span></div>
+        <p class="start-subtitle">THE CITY NEVER ENDS.</p>
+        <p class="start-copy">A little freedom goes a long way.<br>Take the scenic route.</p>
+        <button id="playBtn" class="play-button"><span>ENTER THE CITY</span><b>↗</b></button>
+        <div class="start-bottom"><span>01 — SUNSET DISTRICT</span><span>OPEN WORLD · NO DESTINATION</span></div>
+      </div>
+      <div class="feature-pills"><span>✳ PROCEDURAL WORLD</span><span>◉ DAYDREAM MODE</span><span>↗ 12 KM² TO ROAM</span></div>
+    </div>
+    <div id="pauseScreen" class="pause-screen hidden"><div class="pause-panel glass"><span class="eyebrow">TAKE YOUR TIME</span><h2>Paused<span>.</span></h2><p>The city will be right here.</p><button id="resumeBtn" class="play-button"><span>BACK TO THE ROAD</span><b>↗</b></button><small>PRESS ESC TO RESUME</small></div></div>
+    <div id="touchControls" class="touch-controls"><div class="touch-steer"><button data-key="a">◀</button><button data-key="d">▶</button></div><div class="touch-pedals"><button data-key="w">GO</button><button data-key="s">BRAKE</button></div></div>
+    <div class="effect-tag"><span class="live-dot"></span> REALTIME CINEMATIC</div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
