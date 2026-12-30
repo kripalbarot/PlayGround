@@ -5,10 +5,11 @@
 <title>Horizon Drift</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none}html,body{width:100%;height:100%;overflow:hidden;background:#07101e;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:white}canvas{display:block}.hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:18px;left:18px;right:18px;display:flex;justify-content:space-between}.panel{background:rgba(7,12,24,.68);border:1px solid rgba(255,255,255,.13);border-radius:14px;backdrop-filter:blur(10px);box-shadow:0 8px 30px #0005}.brand{padding:12px 16px}.brand b{display:block;color:#45efff;font-size:14px;letter-spacing:3px}.brand small{display:block;margin-top:4px;color:#bac5d4;font-size:10px}.minimap{width:150px;height:150px;border-radius:50%;overflow:hidden;border:2px solid #55efff88}#map{width:100%;height:100%}.bottom{position:absolute;left:18px;right:18px;bottom:18px;display:flex;justify-content:space-between;align-items:end}.telemetry{display:flex;align-items:end;gap:15px;padding:13px 16px}.speed{text-align:right}.speed strong{display:block;font-size:54px;line-height:.9;letter-spacing:-3px}.speed span{color:#9aa6ba;font-size:11px}.gear{color:#45efff;font-size:44px;font-weight:900;min-width:45px;text-align:center}.gauges{width:220px}.rpm-label{display:flex;justify-content:space-between;font-size:10px;color:#b4bed0;margin-bottom:5px}.bar{height:7px;border-radius:8px;background:#1b2638;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,#45efff,#b7ff52,#ffb12b,#ff4168);transition:width .08s}.nitro{height:5px;margin-top:7px}.controls{padding:9px 12px;font-size:11px;line-height:1.7;color:#ccd5e4}kbd{background:#ffffff1c;border:1px solid #ffffff35;border-radius:4px;padding:1px 5px;font-size10px}.camera{position:absolute;right:18px;bottom:194px;padding:8px 10px;font-size11px;pointer-events:auto;cursor:pointer}.camera:hover{background:rgba(69,239,255,.18)}#speedLines{position:fixed;inset:-20%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 4deg,#74efff18 4.5deg 4.7deg,transparent 5deg 11deg);mask:radial-gradient(circle,transparent 0 25%,#000 70%);transition:opacity .15s}.touch{display:none}.touch button{position:absolute;pointer-events:auto;border:1px solid #ffffff38;border-radius:50%;width:64px;height:64px;background:#07101899;color:white;font-size24px;backdrop-filter:blur(8px)}#left{left:20px;bottom:180px}#right{left:94px;bottom:180px}#gas{right:20px;bottom:180px}#brake{right:94px;bottom:180px}@media(max-width:700px),(pointer:coarse){.touch{display:block}.controls{display:none}.brand{display:none}.minimap{width:112px;height:112px}.bottom{bottom:18px}.telemetry{padding:10px}.speed strong{font-size:40px}.gauges{width:150px}.camera{right:18px;bottom:138px}.bottom .telemetry{max-width:calc(100% - 180px)}}@media(max-width:440px){.gauges{display:none}.bottom .telemetry{max-width:none}.minimap{width:92px;height:92px}}
+#grade{position:fixed;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:radial-gradient(circle at 50% 38%,transparent 20%,rgba(24,20,55,.12) 75%,rgba(5,8,18,.42));box-shadow:inset 0 0 140px rgba(255,140,80,.10)}
 </style>
 </head>
 <body>
-<div id="speedLines"></div>
+<div id="speedLines"></div><div id="grade"></div>
 <div class="hud">
   <div class="top"><div class="panel brand"><b>HORIZON DRIFT</b><small>COASTAL OPEN ROAD</small></div><div class="panel minimap"><canvas id="map" width="300" height="300"></canvas></div></div>
   <button id="cameraBtn" class="panel camera">CAMERA: CHASE</button>
@@ -19,23 +20,32 @@
 <div class="touch"><button id="left">◀</button><button id="right">▶</button><button id="brake">▼</button><button id="gas">▲</button></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js';
+
 
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0xf39a78); scene.fog=new THREE.FogExp2(0xe6aa84,.00048);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,5000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05; document.body.prepend(renderer.domElement);
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15; document.body.prepend(renderer.domElement);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.38,.55,.72);composer.addPass(bloom);
+const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float time;varying vec2 vUv;void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(l),-.06);c.r*=1.055;c.b*=1.025;c*=vec3(1.0,0.98,1.03);float vignette=smoothstep(1.0,.25,distance(vUv,vec2(.5)));c=mix(c,c*vignette,.22);gl_FragColor=vec4(c,1.0);}'});composer.addPass(grade);
+
 
 scene.add(new THREE.HemisphereLight(0xffe4c4,0x365c68,2.1));
 const sun=new THREE.DirectionalLight(0xffd09b,3); sun.position.set(-300,500,-650); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-250;sun.shadow.camera.right=250;sun.shadow.camera.top=250;sun.shadow.camera.bottom=-250;scene.add(sun);
 
-const terrain=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000,100,100),new THREE.MeshStandardMaterial({color:0x6a9162,roughness:.95})); terrain.rotation.x=-Math.PI/2; terrain.receiveShadow=true;
+const terrain=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000,100,100),new THREE.MeshStandardMaterial({color:0x6a9162,roughness:.82,metalness:.02,map:(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#6f945f';x.fillRect(0,0,128,128);for(let i=0;i<900;i++){x.fillStyle=i%2?'#5f854f':'#87a96e';x.fillRect(Math.random()*128,Math.random()*128,2,2)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(35,35);return t})()})); terrain.rotation.x=-Math.PI/2; terrain.receiveShadow=true;
 const pos=terrain.geometry.attributes.position;
 function heightAt(x,z){return Math.sin(x*.008)*10+Math.cos(z*.006)*7+Math.sin((x+z)*.012)*5+Math.sin(Math.sqrt(x*x+z*z)*.022)*2}
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,heightAt(x,-y))} terrain.geometry.computeVertexNormals();scene.add(terrain);
 
 // ocean and distant skyline
-const ocean=new THREE.Mesh(new THREE.PlaneGeometry(5000,800),new THREE.MeshStandardMaterial({color:0x347fa3,roughness:.28,metalness:.12})); ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-1,-1180);scene.add(ocean);
+const ocean=new THREE.Mesh(new THREE.PlaneGeometry(5000,800),new THREE.ShaderMaterial({transparent:false,uniforms:{time:{value:0},sunColor:{value:new THREE.Color(0xffc18a)},deepColor:{value:new THREE.Color(0x123b66)},foamColor:{value:new THREE.Color(0xbbefff)}},vertexShader:'varying vec3 vWorld;varying vec2 vUv;uniform float time;void main(){vUv=uv;vec3 p=position;p.z+=sin(p.x*.025+time*1.3)*.35+cos(p.y*.018+time)*.45;vec4 w=modelMatrix*vec4(p,1.0);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'varying vec3 vWorld;varying vec2 vUv;uniform float time;uniform vec3 sunColor;uniform vec3 deepColor;uniform vec3 foamColor;void main(){float bands=sin(vWorld.x*.08+sin(vWorld.y*.04+time)*2.0+time)*.5+.5;float crest=smoothstep(.72,1.0,bands);vec3 c=mix(deepColor,sunColor,.28+crest*.25);c=mix(c,foamColor,crest*.12);gl_FragColor=vec4(c,1.0);}',side:THREE.DoubleSide}));ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-1,-1180);scene.add(ocean);
 const city=new THREE.Group();for(let i=0;i<45;i++){const w=12+Math.random()*20,h=25+Math.random()*100,d=12+Math.random()*20;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:0x26384c,roughness:.7}));b.position.set((i-22)*18,h/2-5,-920-Math.random()*100);city.add(b)}scene.add(city);
 
 // highway grid loops
@@ -47,13 +57,26 @@ const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.8,1.1,8,6),new T
 // boulders
 const rockGeo=new THREE.DodecahedronGeometry(3,0);for(let i=0;i<100;i++){const r=new THREE.Mesh(rockGeo,new THREE.MeshStandardMaterial({color:0x77766d,roughness:1}));r.position.set((Math.random()-.5)*1800,heightAt(0,0)+2,(Math.random()-.5)*1800);r.scale.set(1+Math.random()*2,1+Math.random(),1+Math.random()*2);r.rotation.set(Math.random(),Math.random(),Math.random());r.castShadow=true;scene.add(r)}
 
+// procedural environment map
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new (class extends THREE.Scene { constructor(){super(); this.background=new THREE.Color(0xD96E50); const g=new THREE.Mesh(new THREE.SphereGeometry(220,32,16),new THREE.MeshBasicMaterial({color:0xffd09b,side:THREE.BackSide,transparent:true,opacity:.55}));g.position.set(-300,250,-650);this.add(g)}})()).texture;
+// planar reflection approximation: animated low-opacity ocean mirror band
+const reflection=new THREE.Mesh(new THREE.PlaneGeometry(5000,800),new THREE.MeshBasicMaterial({color:0xffb27d,transparent:true,opacity:.10,depthWrite:false,blending:THREE.AdditiveBlending}));reflection.rotation.x=-Math.PI/2;reflection.position.set(0,-.75,-1180);scene.add(reflection);
+// volumetric sunset rays
+const rays=new THREE.Group();for(let i=0;i<12;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(38+i*5,650,24,1,true),new THREE.MeshBasicMaterial({color:0xffd39a,transparent:true,opacity:.018,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));cone.position.set(-300+i*22,180,-620-i*12);cone.rotation.z=i%2?.08:-.08;rays.add(cone)}scene.add(rays);
+// instanced glowing road lamps
+const lampMat=new THREE.MeshStandardMaterial({color:0x202736,roughness:.3,metalness:.7,emissive:0x44cfff,emissiveIntensity:.15});const lamp=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.18,8,6),lampMat,90);const lampLight=new THREE.InstancedMesh(new THREE.SphereGeometry(.35,8,6),new THREE.MeshBasicMaterial({color:0x89efff}),90);const ld=new THREE.Object3D();let li=0;for(let z=-900;z<950;z+=100){for(const x of [-181,181]){ld.position.set(x,heightAt(x,z)+4,z);ld.updateMatrix();lamp.setMatrixAt(li,ld.matrix);ld.position.set(x,heightAt(x,z)+8,z);ld.updateMatrix();lampLight.setMatrixAt(li,ld.matrix);li++}}lamp.count=lampLight.count=li;scene.add(lamp,lampLight);
+// ambient dust particles
+const dustCount=500;const dustPos=new Float32Array(dustCount*3);for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*1500;dustPos[i*3+1]=5+Math.random()*90;dustPos[i*3+2]=(Math.random()-.5)*1500}const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xffd2ad,size:.8,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(dust);
+// car emissive bloom accents
 // car
 const car=new THREE.Group();
 const paint=0xff315a;
 function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:.15}));m.position.set(x,y,z);m.castShadow=true;car.add(m);return m}
 box(3.8,1.1,8.2,paint,0,.9,0);box(3.5,.8,4.2,paint,0,1.65,-.2);box(3.1,.12,3.5,0x0b1830,0,2.05,-.2);
 const glass=new THREE.Mesh(new THREE.BoxGeometry(3.15,.7,3.1),new THREE.MeshPhysicalMaterial({color:0x0b1c35,transparent:true,opacity:.78,roughness:.12,metalness:.3}));glass.position.set(0,2.02,-.15);car.add(glass);
-box(4.1,.22,1.2,0x16161b,0,1.25,-3.85);box(.7,.35,.2,0xcff8ff,1.25,1.15,-4.12);box(.7,.35,.2,0xcff8ff,-1.25,1.15,-4.12);
+box(4.1,.22,1.2,0x16161b,0,1.25,-3.85);
+const brakeL=new THREE.Mesh(new THREE.BoxGeometry(.7,.35,.2),new THREE.MeshStandardMaterial({color:0xff174d,emissive:0xff174d,emissiveIntensity:2.5}));brakeL.position.set(1.25,1.15,-4.12);car.add(brakeL);
+const brakeR=brakeL.clone();brakeR.position.x=-1.25;car.add(brakeR);
 const wheelMeshes=[];for(const x of [-2,2])for(const z of [-2.6,2.6]){const w=new THREE.Group();const tire=new THREE.Mesh(new THREE.CylinderGeometry(.86,.86,.48,20),new THREE.MeshStandardMaterial({color:0x111216,roughness:.7}));tire.rotation.z=Math.PI/2;w.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,.51,12),new THREE.MeshStandardMaterial({color:0xbec7d2,roughness:.25,metalness:.8}));rim.rotation.z=Math.PI/2;w.add(rim);for(let s=0;s<5;s++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.08,.04,1),new THREE.MeshStandardMaterial({color:0x30343a,metalness:.8}));spoke.rotation.z=s*Math.PI/5;spoke.position.y=.3*Math.sin(s*Math.PI/5);w.add(spoke)}w.position.set(x,.75,z);car.add(w);wheelMeshes.push(w)}scene.add(car);
 
 let posC=new THREE.Vector3(0,0,0),velocity=0,heading=0,steer=0,yawVel=0,carPitch=0,carRoll=0,nitro=100,camMode=0,surface='ROAD';
@@ -75,6 +98,8 @@ if(boost){nitro=Math.max(0,nitro-24*dt)}else nitro=Math.min(100,nitro+5.5*dt);
 if(drift&&Math.abs(velocity)>10){smokeT-=dt;if(smokeT<0){smokeT=.035;for(const side of [-1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(.5,6,4),new THREE.MeshBasicMaterial({color:0xdde5e8,transparent:true,opacity:.42,depthWrite:false}));const offset=new THREE.Vector3(side*2,0,2.4).applyAxisAngle(new THREE.Vector3(0,1,0),heading);m.position.copy(posC).add(offset);m.userData.life=1;scene.add(m);skid.push(m)}}}
 for(let i=skid.length-1;i>=0;i--){const s=skid[i];if(s.geometry.type==='SphereGeometry'){s.userData.life-=dt*.65;s.scale.addScalar(dt*.8);s.material.opacity=s.userData.life*.42;if(s.userData.life<=0){scene.remove(s);s.geometry.dispose();s.material.dispose();skid.splice(i,1)}}}
 if(audio&&engine){engine.frequency.setTargetAtTime(42+Math.abs(velocity)*3.3,audio.currentTime,.05);filter.frequency.setTargetAtTime(400+Math.abs(velocity)*35,audio.currentTime,.08)}
+brakeL.material.emissiveIntensity=brake?5:1.4;brakeR.material.emissiveIntensity=brake?5:1.4;
+ocean.material.uniforms.time.value+=dt;dust.rotation.y+=dt*.012;grade.uniforms.time.value+=dt;bloom.strength=THREE.MathUtils.lerp(bloom.strength,boost?0.75:0.38,.08);
 const speed=Math.round(Math.abs(velocity)*3.6);document.getElementById('speed').textContent=speed;document.getElementById('rpm').style.width=(20+(speed/180)*80)+'%';document.getElementById('nitro').style.width=nitro+'%';document.getElementById('gear').textContent=velocity<-1?'R':speed<2?'N':Math.min(6,Math.max(1,Math.ceil(speed/45)));document.getElementById('surface').textContent=surface;
 document.getElementById('speedLines').style.opacity=boost&&velocity>25?'.9':'0';
 let target=new THREE.Vector3(),base;
@@ -83,8 +108,8 @@ if(camMode===0){base=new THREE.Vector3(0,7,-13).applyAxisAngle(new THREE.Vector3
 const map=document.getElementById('map'),ctx=map.getContext('2d');ctx.clearRect(0,0,300,300);ctx.save();ctx.translate(150,150);ctx.rotate(heading);ctx.fillStyle='#152136';ctx.fillRect(-150,-150,300,300);ctx.fillStyle='#29323a';ctx.fillRect(-177,-13,354,26);ctx.fillRect(-177,-413,354,26);ctx.fillRect(-13,-177,26,354);ctx.fillStyle='#45efff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,8);ctx.lineTo(0,5);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.restore();
 requestAnimationFrame(update)}
 update();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function render(){renderer.render(scene,camera);requestAnimationFrame(render)}render();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight)});
+function render(){grade.uniforms.time.value=performance.now()*0.001;composer.render();requestAnimationFrame(render)}render();
 </script>
 </body>
 </html>
